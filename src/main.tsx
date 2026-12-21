@@ -1,0 +1,91 @@
+import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import './styles/tokens.css';
+import './styles/ui.css';
+import { db, initDb } from './db';
+import type { Category, Transaction } from './db/schema';
+import { wipeAll } from './db/backup';
+import { getPin, type PinCfg } from './db/pin';
+import type { PlanKey } from './domain/budget';
+import { periodOf, today } from './domain/period';
+import { Anggaran } from './screens/Anggaran';
+import { Beranda } from './screens/Beranda';
+import { Lock } from './screens/Lock';
+import { Tutorial, Welcome } from './screens/Onboarding';
+import { Pengaturan } from './screens/Pengaturan';
+import { Rekap, SemuaKategori } from './screens/Rekap';
+import { PosSheet } from './sheets/PosSheet';
+import { TxSheet } from './sheets/TxSheet';
+import { useSettings } from './ui/data';
+import { NavBar } from './ui/kit';
+import { Toast, type ToastMsg } from './ui/Toast';
+
+let seq = 0;
+const route = () => location.hash.slice(1) || 'beranda';
+type Mode = 'loading' | 'error' | 'tutorial' | 'welcome' | 'app';
+
+/** Pengguna baru = belum pernah lewat onboarding dan belum punya data apa pun. */
+async function needsOnboarding() {
+  if ((await db.settings.get('tutorialDone'))?.value) return false;
+  return !(await db.categories.count()) && !(await db.transactions.count());
+}
+
+function App() {
+  const [mode, setMode] = useState<Mode>('loading');
+  const [lock, setLock] = useState<PinCfg | null>(null);
+  const [tab, setTab] = useState(route());
+  const [toast, setToast] = useState<ToastMsg | null>(null);
+  const [tx, setTx] = useState<Partial<Transaction> | null>(null);
+  const [pos, setPos] = useState<{ pos: Partial<Category>; plan: PlanKey } | null>(null);
+  const st = useSettings();
+  const [picked, setMonth] = useState<string | null>(null);
+  const month = picked || periodOf(today(), st.payday); // default = periode berjalan menurut tanggal gajian
+  const say = (text: string, undo?: () => unknown) => setToast({ id: ++seq, text, undo });
+  const done = (text: string, undo?: () => unknown) => { setTx(null); setPos(null); say(text, undo); };
+  const startOnboarding = () => { setLock(null); setMode('tutorial'); location.hash = ''; };
+
+  useEffect(() => {
+    const on = () => setTab(route());
+    addEventListener('hashchange', on);
+    (async () => {
+      const r = await initDb();
+      if (r) say(`Data lama dipindahkan: ${r.transactions} transaksi.`);
+      setLock(await getPin(db));
+      setMode((await needsOnboarding()) ? 'tutorial' : 'app');
+    })().catch(() => setMode('error'));
+    // Kunci lagi kalau aplikasi di latar belakang >= 60 detik (sama dengan v3).
+    let hiddenAt = 0;
+    const vis = async () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= 60000) setLock(await getPin(db));
+    };
+    document.addEventListener('visibilitychange', vis);
+    return () => { removeEventListener('hashchange', on); document.removeEventListener('visibilitychange', vis); };
+  }, []);
+
+  if (mode === 'loading') return null;
+  if (mode === 'error') return <main class="wrap"><h1>Budget Bulanan</h1><p class="ferr">Data tidak terbaca. Data lama tetap aman di HP ini.</p></main>;
+  if (lock) return <Lock cfg={lock} onUnlock={() => setLock(null)} onWipe={() => wipeAll(db).then(startOnboarding)} />;
+  if (mode === 'tutorial') return <Tutorial onEnd={() => setMode('welcome')} />;
+  if (mode === 'welcome') return <><Welcome toast={say} onDone={go => { setMode('app'); location.hash = go; }} /><Toast msg={toast} onClose={() => setToast(null)} /></>;
+  if (tab === 'tutorial') return <Tutorial onEnd={() => (location.hash = 'pengaturan')} />;
+
+  return (
+    <>
+      <main class="wrap">
+        {tab === 'rekap' ? <Rekap month={month} setMonth={setMonth} />
+          : tab === 'kategori' ? <SemuaKategori month={month} />
+          : tab === 'anggaran' ? <Anggaran openPos={(p, plan) => setPos({ pos: p, plan })} />
+          : tab === 'pengaturan' ? <Pengaturan toast={say} onWiped={startOnboarding} />
+          : tab === 'investasi' ? <><h1>Investasi</h1><section class="card" style="text-align:center"><b>Segera hadir</b><p class="mut">Catatan investasimu (beli, jual, dividen, kupon) tetap tersimpan aman dari versi lama dan akan tampil lagi di pembaruan berikutnya.</p></section></>
+          : <Beranda openTx={setTx} month={month} setMonth={setMonth} toast={say} />}
+      </main>
+      {tab !== 'pengaturan' && <NavBar active={tab === 'kategori' ? 'rekap' : tab} onPlus={() => setTx({ type: 'out' })} />}
+      {tx && <TxSheet key={tx.id || JSON.stringify(tx)} initial={tx} onClose={() => setTx(null)} onDone={done} />}
+      {pos && <PosSheet key={pos.pos.id || 'new'} pos={pos.pos} plan={pos.plan} onClose={() => setPos(null)} onDone={done} />}
+      <Toast msg={toast} onClose={() => setToast(null)} />
+    </>
+  );
+}
+
+render(<App />, document.getElementById('app')!);

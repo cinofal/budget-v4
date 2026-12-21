@@ -1,0 +1,11 @@
+/* Sumber: variabel Figma "Color" (Light/Dark) = token v3. Ubah di sini dan di Figma bersamaan. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f6,#0c0e12);--card:light-dark(#fff,#161a20);--ink:light-dark(#101318,#eef1f5);--mut:light-dark(#6b7280,#8c96a5);--line:light-dark(#e7e9ee,#232933);--soft:light-dark(#f3f4f6,#1d222a);
+--acc:light-dark(#1f4fd8,#7aa2ff);--onacc:light-dark(#fff,#0c0e12);--red:light-dark(#d92d20,#ff7a6b);
+--kb:light-dark(#2563eb,#6f9bff);--kn:light-dark(#ea6a0c,#ff9b4f);--tb:light-dark(#0f9a60,#3fd28f);
+--kbs:light-dark(#e8efff,#1a2540);--kns:light-dark(#fff0e4,#3a2414);--tbs:light-dark(#e3f6ed,#12301f);
+--hero:light-dark(#1d3fbf,#1b2b63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;font-feature-settings:"tnum";overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
