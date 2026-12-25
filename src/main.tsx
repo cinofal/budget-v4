@@ -19,7 +19,8 @@ import { PosSheet } from './sheets/PosSheet';
 import { InvSheet } from './sheets/InvSheet';
 import { TxSheet } from './sheets/TxSheet';
 import { AccSetupSheet, AccSheet } from './sheets/AccSheets';
-import type { OpenAcc } from './screens/Anggaran';
+import type { OpenAcc, OpenGoal } from './screens/Anggaran';
+import { GoalNewSheet, GoalSheet } from './sheets/GoalSheets';
 import { applyAdmin } from './db/accounts';
 import { useSettings } from './ui/data';
 import { NavBar } from './ui/kit';
@@ -42,13 +43,14 @@ function App() {
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const [tx, setTx] = useState<Partial<Transaction> | null>(null);
   const [inv, setInv] = useState<Partial<InvestmentTx> | null>(null);
+  const [goal, setGoal] = useState<Parameters<OpenGoal>[0] | null>(null);
   const [acc, setAcc] = useState<Parameters<OpenAcc>[0] | null>(null);
   const [pos, setPos] = useState<{ pos: Partial<Category>; plan: PlanKey } | null>(null);
   const st = useSettings();
   const [picked, setMonth] = useState<string | null>(null);
   const month = picked || periodOf(today(), st.payday); // default = periode berjalan menurut tanggal gajian
   const say = (text: string, undo?: () => unknown) => setToast({ id: ++seq, text, undo });
-  const done = (text: string, undo?: () => unknown) => { setTx(null); setPos(null); setInv(null); setAcc(null); say(text, undo); };
+  const done = (text: string, undo?: () => unknown) => { setTx(null); setPos(null); setInv(null); setAcc(null); setGoal(null); say(text, undo); };
   const startOnboarding = () => { setLock(null); setMode('tutorial'); location.hash = ''; };
 
   useEffect(() => {
@@ -84,7 +86,7 @@ function App() {
       <main class="wrap">
         {tab === 'rekap' ? <Rekap month={month} setMonth={setMonth} />
           : tab === 'kategori' ? <SemuaKategori month={month} />
-          : tab === 'anggaran' ? <Anggaran openPos={(p, plan) => setPos({ pos: p, plan })} openAcc={setAcc} />
+          : tab === 'anggaran' ? <Anggaran openPos={(p, plan) => setPos({ pos: p, plan })} openAcc={setAcc} openGoal={setGoal} />
           : tab === 'pengaturan' ? <Pengaturan toast={say} onWiped={startOnboarding} />
           : tab === 'investasi' ? <Investasi openInv={setInv} />
           : <Beranda openTx={setTx} openAcc={setAcc} month={month} setMonth={setMonth} toast={say} />}
@@ -93,6 +95,8 @@ function App() {
       {tx && <TxSheet key={tx.id || JSON.stringify(tx)} initial={tx} onClose={() => setTx(null)} onDone={done} />}
       {inv && <InvSheet key={inv.id || 'new'} initial={inv} onClose={() => setInv(null)} onDone={done} />}
       {pos && <PosSheet key={pos.pos.id || 'new'} pos={pos.pos} plan={pos.plan} onClose={() => setPos(null)} onDone={done} />}
+      {goal === 'new' && <GoalNewSheet plan={st.plan} onClose={() => setGoal(null)} onDone={done} />}
+      {goal && goal !== 'new' && <GoalSheet key={goal.g.id} v={goal} onClose={() => setGoal(null)} onDone={done} />}
       {acc === 'setup' && <AccSetupSheet onClose={() => setAcc(null)} onDone={done} />}
       {acc && acc !== 'setup' && <AccSheet key={acc.id} acc={acc} bal={acc.bal} isPay={acc.isPay} onClose={() => setAcc(null)} onDone={done} />}
       <Toast msg={toast} onClose={() => setToast(null)} />

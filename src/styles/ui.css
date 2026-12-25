@@ -139,3 +139,6 @@ a.warn,a.iconbtn{text-decoration:none;color:var(--ink)}
 .done{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--tbs);margin-top:8px}
 button.pos{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Target */
+.calc{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:8px}.calc .field{margin:0}
+.goal{display:block}.goal .meter{margin:8px 0 2px 52px}

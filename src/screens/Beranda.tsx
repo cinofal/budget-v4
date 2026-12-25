@@ -24,14 +24,14 @@ function BackupNote({ count, raw, toast }: { count: number; raw: Record<string, 
 import { QuickEntry } from '../ui/QuickEntry';
 import { useAccounts } from '../ui/data';
 import { roles } from '../domain/accounts';
-import type { OpenAcc } from './Anggaran';
+import { useEmergency, type OpenAcc } from './Anggaran';
 import { useLive } from '../ui/useLive';
 import type { Quick } from '../domain/quickEntry';
 
 const GC: Record<string, string> = { Kebutuhan: 'var(--kb)', Keinginan: 'var(--kn)', Tabungan: 'var(--tb)' };
 
 export function Beranda({ openTx, openAcc, month, setMonth, toast }: { openTx: (d: Partial<Transaction> | Quick) => void; openAcc: OpenAcc; month: string; setMonth: (m: string) => void; toast: (t: string) => void }) {
-  const acc = useAccounts();
+  const acc = useAccounts(), E = useEmergency();
   const all = useLive(() => db.transactions.toArray(), [], []);
   const cats = useLive(() => db.categories.orderBy('order').toArray(), [], []);
   const inc = useLive(() => db.incomeLines.orderBy('order').toArray(), [], []);
@@ -40,6 +40,7 @@ export function Beranda({ openTx, openAcc, month, setMonth, toast }: { openTx: (
   const p = (st?.planActive as PlanKey) || 'now';
   const cur = periodOf(today(), payday);
   const [showAll, setShowAll] = useState(false);
+  const owe = month === cur ? E.u?.owe || 0 : 0;
 
   const list = monthTx(all || [], month, payday);
   const T = totals(list), P = plan(inc || [], cats || [], p), G = spentByGroup(list, cats || []);
@@ -91,8 +92,14 @@ export function Beranda({ openTx, openAcc, month, setMonth, toast }: { openTx: (
       </div>
       <QuickEntry onParsed={openTx} />
 
-      {W.length > 0 && <>
-        <div class="sh"><b>Peringatan</b><span>{W.length}</span></div>
+      {(W.length > 0 || owe > 0) && <>
+        <div class="sh"><b>Peringatan</b><span>{W.length + (owe > 0 ? 1 : 0)}</span></div>
+        {owe > 0 && (
+          <button class="warn wide" onClick={() => openTx({ type: 'out', amount: owe, categoryName: E.pos?.name, note: 'Isi ulang dana darurat', accountId: E.pay?.id })}>
+            <span class="lv r">!</span>
+            <span class="sp" style="text-align:left"><b style="color:var(--red)">Dana darurat terpakai {rp(owe)}</b><br /><small class="mut">Ketuk untuk isi ulang ke {E.a!.name}</small></span>
+          </button>
+        )}
         {W.map(w => (
           <a class="warn" href="#anggaran">
             <span class={'lv ' + w.level}>!</span>

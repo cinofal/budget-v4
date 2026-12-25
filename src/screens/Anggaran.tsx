@@ -1,18 +1,71 @@
 import { useState } from 'preact/hooks';
 import { db } from '../db';
-import { normPayday } from '../domain/period';
 import { applySuggestion, setPlanValue, setSetting } from '../db/budget';
-import type { Category } from '../db/schema';
-import { GROUPS, plan as calcPlan, planValue, type PlanKey } from '../domain/budget';
-import { parseAmt, rp } from '../domain/money';
-import { AmountInput, CatIcon, Chips, Field } from '../ui/kit';
-import { useAccounts, useCats, useIncome, useSettings } from '../ui/data';
-import type { Account, IncomeLine } from '../db/schema';
-import { split } from '../domain/accounts';
-import { periodOf, today } from '../domain/period';
-import { monthLabel } from '../domain/budget';
 import { recordPayTransfers, undoPayTransfers } from '../db/accounts';
+import type { Account, Category, IncomeLine } from '../db/schema';
+import { split } from '../domain/accounts';
+import { GROUPS, monthLabel, plan as calcPlan, planValue, type PlanKey } from '../domain/budget';
+import { dur, efUsage, goalSaved, monthAfter, monthsTo, targetAt } from '../domain/goals';
+import { parseAmt, rp } from '../domain/money';
+import { normPayday, periodOf, periodRange, today } from '../domain/period';
+import type { GoalView } from '../sheets/GoalSheets';
+import { AmountInput, CatIcon, Chips, Field, Meter } from '../ui/kit';
+import { useAccounts, useCats, useIncome, useSettings } from '../ui/data';
 import { useLive } from '../ui/useLive';
+
+export type OpenGoal = (v: GoalView | 'new') => void;
+
+/** Dana darurat: saldo rekening darurat vs target (N bulan kebutuhan). Dipakai juga peringatan Beranda. */
+export function useEmergency() {
+  const acc = useAccounts(), st = useSettings(), cats = useCats(), inc = useIncome();
+  const months = Math.min(24, Math.max(1, Number(st.raw.efMonths) || 6));
+  const a = acc.find(x => x.role === 'darurat');
+  const per = periodOf(today(), st.payday);
+  const u = useLive(async () => (a ? efUsage(a, await db.categories.toArray(), await db.transactions.toArray(), await db.transfers.toArray(), periodRange(per, st.payday)) : null), [a?.id, per, st.payday, acc.length], null);
+  const keb = calcPlan(inc, cats, st.plan).g.Kebutuhan;
+  const pos = cats.find(c => c.group === 'Tabungan' && a && c.accountId === a.id) || cats.find(c => /darurat/i.test(c.name));
+  const pay = acc.find(x => x.id === (st.raw.payAccountId as string)) || acc[0];
+  return { a, months, target: months * keb, keb, u, pos, pay };
+}
+
+function Targets({ ep, openGoal, openAcc }: { ep: PlanKey; openGoal: OpenGoal; openAcc: OpenAcc }) {
+  const cats = useCats(), E = useEmergency();
+  const data = useLive(async () => ({ goals: await db.goals.toArray(), tx: await db.transactions.toArray(), mv: await db.transfers.toArray() }), [], null);
+  const views: GoalView[] = (data?.goals || []).map(g => {
+    const c = cats.find(x => x.goalId === g.id), posName = c?.name || 'Target: ' + g.name;
+    return { g, posName, monthly: c ? planValue(c, ep) : 0, saved: goalSaved(g, posName, data!.tx, data!.mv), plan: ep };
+  });
+  const bal = E.a?.bal;
+  return (
+    <>
+      <div class="sh"><b>Target & dana darurat</b><span>dari pos Tabungan</span></div>
+      <section class="card">
+        {!E.a ? <p class="mut sm m0">Belum ada rekening dana darurat. Atur di Rekening di bawah, lalu pilih Peran: Dana darurat.</p>
+          : bal == null ? <div class="row" style="align-items:center"><span class="f1 sm mut">Isi saldo {E.a.name} dulu supaya progres dana darurat terlihat.</span><button class="btn g" onClick={() => openAcc({ ...E.a!, isPay: false })}>Isi saldo</button></div>
+          : <div class="grp">
+              <div class="lbl"><b>Dana darurat · {E.a.name}</b><span class="mut">{rp(bal)} / {rp(E.target)}</span></div>
+              <Meter ratio={E.target ? Math.max(0, bal) / E.target : 0} color={E.target && bal >= E.target ? 'var(--tb)' : 'var(--kb)'} />
+              <p class="mut sm" style="margin:8px 0 0">{E.keb ? `Cukup untuk ±${(Math.max(0, bal) / E.keb).toFixed(1).replace('.', ',')} bulan kebutuhan · target ${E.months} bulan` : 'Isi anggaran Kebutuhan untuk menghitung target.'}</p>
+            </div>}
+      </section>
+      <div class="list" style="margin-top:10px">
+        {views.map(v => {
+          const m = monthsTo(v.g, v.monthly, v.saved), tg = targetAt(v.g, v.g.months || Math.max(0, m || 0));
+          const late = m != null && v.g.months && m > v.g.months;
+          return (
+            <button class="pos goal" onClick={() => openGoal(v)}>
+              <span style="display:flex;gap:12px;align-items:center"><CatIcon name="investasi" group="Tabungan" />
+                <span class="f1" style="min-width:0"><span class="nm" style="padding:0">{v.posName}</span><br /><small class="mut ell">{rp(v.saved)} dari {rp(Math.round(tg))} · {rp(v.monthly)}/bln</small></span>
+                <small style={late ? 'color:var(--red)' : ''} class={late ? '' : 'mut'}>{m != null && m > 0 ? monthAfter(m) : dur(m)}</small></span>
+              <Meter ratio={tg ? Math.min(1, v.saved / tg) : 0} color="var(--tb)" />
+            </button>
+          );
+        })}
+        <button class="addpos" onClick={() => openGoal('new')}>+ Tambah target (HP, motor, rumah…)</button>
+      </div>
+    </>
+  );
+}
 
 export type OpenAcc = (a: (Account & { bal: number | null; isPay: boolean }) | 'setup') => void;
 
@@ -94,7 +147,7 @@ function Setup() {
   );
 }
 
-export function Anggaran({ openPos, openAcc }: { openPos: (pos: Partial<Category>, plan: PlanKey) => void; openAcc: OpenAcc }) {
+export function Anggaran({ openPos, openAcc, openGoal }: { openPos: (pos: Partial<Category>, plan: PlanKey) => void; openAcc: OpenAcc; openGoal: OpenGoal }) {
   const cats = useCats(), inc = useIncome(), st = useSettings();
   const [view, setView] = useState<PlanKey | null>(null);
   const ep = view || st.plan;
@@ -131,6 +184,11 @@ export function Anggaran({ openPos, openAcc }: { openPos: (pos: Partial<Category
           <input inputMode="numeric" maxLength={3} aria-label="Batas peringatan persen" value={st.warnPct} key={st.warnPct}
             onBlur={e => { const v = parseInt(e.currentTarget.value, 10); setSetting(db, 'warnPct', v >= 50 && v <= 100 ? v : 90); }} />
         </div>
+        <div class="setrow">
+          <span class="sp"><b>Target dana darurat</b><br /><small class="mut">Berapa bulan kebutuhan (1–24). Umumnya 3–6 bulan.</small></span>
+          <input inputMode="numeric" maxLength={2} aria-label="Target dana darurat dalam bulan" value={Number(st.raw.efMonths) || 6} key={String(st.raw.efMonths)}
+            onBlur={e => { const v = parseInt(e.currentTarget.value, 10); setSetting(db, 'efMonths', v >= 1 && v <= 24 ? v : 6); }} />
+        </div>
       </section>
 
       <div class="sh"><b>Pemasukan</b><span>per bulan</span></div>
@@ -162,6 +220,7 @@ export function Anggaran({ openPos, openAcc }: { openPos: (pos: Partial<Category
           </>
         );
       })}
+      <Targets ep={ep} openGoal={openGoal} openAcc={openAcc} />
       <Rekening cats={cats} inc={inc} ep={ep} openAcc={openAcc} />
     </>
   );
