@@ -112,12 +112,19 @@ export function MonthBar({ month, setMonth, title }: { month: string; setMonth: 
   );
 }
 
-/** Hiasan latar kartu hero (komponen Figma "Hero Ornament"). Dekorasi saja, disembunyikan dari pembaca layar. */
+/** Hiasan latar kartu hero (komponen Figma "Hero Ornament"): cahaya bergradasi, gelombang, kilau. Dekorasi saja. */
 export const HeroOrnament = () => (
-  <svg class="orn" viewBox="0 0 358 230" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
-    <circle cx="330" cy="20" r="110" fill="#fff" fill-opacity=".08" />
-    <circle cx="340" cy="180" r="59" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2" />
-    <circle cx="231" cy="33" r="5" fill="#fff" fill-opacity=".35" />
-    <path d="M198 124l28-14 22 6 28-24 24 8 44-26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <svg class="orn" viewBox="0 0 358 230" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="orn-w"><stop offset="0" stop-color="#fff" stop-opacity=".24" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
+      <radialGradient id="orn-c"><stop offset="0" stop-color="#8cd9ff" stop-opacity=".22" /><stop offset="1" stop-color="#8cd9ff" stop-opacity="0" /></radialGradient>
+    </defs>
+    <circle class="orn-a" cx="330" cy="10" r="160" fill="url(#orn-w)" />
+    <circle class="orn-b" cx="20" cy="250" r="130" fill="url(#orn-c)" />
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <path class="orn-w" d="M-10 196C60 160 120 214 190 178S300 120 370 140" stroke-opacity=".18" stroke-width="2" />
+      <path d="M-10 214C70 186 130 230 200 200S300 160 370 172" stroke-opacity=".1" stroke-width="1.5" />
+    </g>
+    <g fill="#fff"><circle cx="304" cy="44" r="4" fill-opacity=".55" /><circle cx="270" cy="77" r="2.5" fill-opacity=".4" /><circle cx="324" cy="98" r="2" fill-opacity=".35" /></g>
   </svg>
 );

@@ -120,3 +120,11 @@ a.warn,a.iconbtn{text-decoration:none;color:var(--ink)}
 .hold{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}.hold:last-of-type{border-bottom:0}
 .price{display:flex;align-items:center;gap:8px;padding-left:54px}.price span{flex:1}.price input{width:130px;text-align:right}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Ornamen bergerak pelan; mati kalau pengguna minta kurangi gerakan */
+@media (prefers-reduced-motion:no-preference){
+  .orn-a{animation:orn-drift 20s ease-in-out infinite alternate}
+  .orn-b{animation:orn-drift 24s ease-in-out infinite alternate-reverse}
+  .orn-w{animation:orn-wave 16s ease-in-out infinite alternate}
+}
+@keyframes orn-drift{to{transform:translate(-18px,14px)}}
+@keyframes orn-wave{to{transform:translateX(-14px)}}
