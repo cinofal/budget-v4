@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { db } from '../db';
+import { normPayday } from '../domain/period';
 import { applySuggestion, setPlanValue, setSetting } from '../db/budget';
 import type { Category } from '../db/schema';
 import { GROUPS, plan as calcPlan, planValue, type PlanKey } from '../domain/budget';
@@ -26,7 +27,7 @@ function Setup() {
         {parseAmt(g) > 0 && <span class="mut">= {rp(parseAmt(g))}</span>}
       </Field>
       <div class="qa">
-        <button class="btn g" style="background:var(--soft)" onClick={() => go(0)}>Isi sendiri</button>
+        <button class="btn g soft" onClick={() => go(0)}>Isi sendiri</button>
         <button class="btn" onClick={() => (parseAmt(g) > 0 ? go(parseAmt(g)) : setErr('Isi gaji bersihnya dulu, atau pilih Isi sendiri.'))}>Susun saran</button>
       </div>
     </section>
@@ -63,7 +64,7 @@ export function Anggaran({ openPos }: { openPos: (pos: Partial<Category>, plan: 
         <div class="setrow">
           <span class="sp"><b>Gajian tiap tanggal</b><br /><small class="mut">Periode anggaran mulai tanggal ini. Kosongkan kalau tanggal 1.</small></span>
           <input inputMode="numeric" maxLength={2} aria-label="Tanggal gajian" placeholder="1" value={st.payday > 1 ? st.payday : ''} key={st.payday}
-            onBlur={e => { const v = parseInt(e.currentTarget.value, 10); setSetting(db, 'payday', v >= 2 && v <= 31 ? v : 1); }} />
+            onBlur={e => setSetting(db, 'payday', normPayday(e.currentTarget.value))} />
         </div>
         <div class="setrow">
           <span class="sp"><b>Peringatan saat terpakai</b><br /><small class="mut">Muncul di Beranda kalau pos hampir habis (50–100%).</small></span>

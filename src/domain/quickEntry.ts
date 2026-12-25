@@ -1,6 +1,6 @@
 // Ketik cepat: "makan siang 25rb qris" -> transaksi. Dipindah dari v3 (parseQuick, PAYK, BANKS, iconKey).
 
-export const BANKS = ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'Bank Jago', 'SeaBank', 'blu', 'CIMB Niaga', 'Permata', 'BTN', 'Danamon'];
+const BANKS = ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'Bank Jago', 'SeaBank', 'blu', 'CIMB Niaga', 'Permata', 'BTN', 'Danamon'];
 
 const PAYK: [RegExp, string][] = [
   [/\bqris\b/, 'QRIS'], [/\b(tunai|cash|cas)\b/, 'Tunai'],
@@ -24,7 +24,7 @@ export const iconKey = (s: string): string => {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export interface QuickCtx { categories: { name: string }[]; accounts: { id: string; name: string }[]; lastPay: string }
+interface QuickCtx { categories: { name: string }[]; accounts: { id: string; name: string }[]; lastPay: string }
 export interface Quick { type: 'in' | 'out'; amount: number; categoryName: string; payMethod: string; note: string; accountId?: string }
 
 export function parseQuick(input: string, ctx: QuickCtx): Quick {

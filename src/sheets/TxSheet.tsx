@@ -8,7 +8,7 @@ import { today } from '../domain/period';
 import { Chips, Field, Segmented, Sheet } from '../ui/kit';
 import { useLive } from '../ui/useLive';
 
-export const PAYS = ['QRIS', 'Tunai', 'Transfer bank', 'GoPay', 'OVO', 'DANA', 'ShopeePay', 'Kartu debit', 'Kartu kredit', 'Paylater'];
+const PAYS = ['QRIS', 'Tunai', 'Transfer bank', 'GoPay', 'OVO', 'DANA', 'ShopeePay', 'Kartu debit', 'Kartu kredit', 'Paylater'];
 export type Done = (text: string, undo?: () => unknown) => void;
 type Draft = Partial<Transaction>;
 
@@ -63,7 +63,7 @@ export function TxSheet({ initial, onClose, onDone }: { initial: Draft; onClose:
       <Field label="Cara bayar" group><Chips label="Cara bayar" value={d.payMethod!} options={withCur(PAYS, d.payMethod)} onChange={payMethod => set({ payMethod })} /></Field>
       <Field label="Catatan (opsional)"><input value={d.note} onInput={e => set({ note: e.currentTarget.value })} placeholder="mis. Makan siang" /></Field>
       <Field label="Tanggal"><input type="date" value={d.date} max="2100-12-31" onInput={e => set({ date: e.currentTarget.value || today() })} /></Field>
-      {editing && <button class="btn r" style="width:100%" onClick={() => setConfirmDel(true)}>Hapus transaksi</button>}
+      {editing && <button class="btn r wide" onClick={() => setConfirmDel(true)}>Hapus transaksi</button>}
     </Sheet>
   );
 }

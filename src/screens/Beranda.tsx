@@ -4,9 +4,8 @@ import type { Transaction } from '../db/schema';
 import { GROUPS, groupOf, monthLabel, monthTx, plan, safeDaily, spentByGroup, totals, warnings, type PlanKey } from '../domain/budget';
 import { rp } from '../domain/money';
 import { normPayday, periodOf, today } from '../domain/period';
-import { Meter, TxRow } from '../ui/kit';
-import { MonthBar } from './Rekap';
-import { shareBackup } from './Pengaturan';
+import { Meter, MonthBar, TxRow } from '../ui/kit';
+import { shareBackup } from '../ui/backup';
 import { daysSince } from '../db/backup';
 import { setSetting } from '../db/budget';
 

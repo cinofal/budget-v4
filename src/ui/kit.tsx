@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { iconKey } from '../domain/quickEntry';
 import { parseAmt, rp } from '../domain/money';
+import { monthLabel, shiftMonth } from '../domain/budget';
 import type { Transaction } from '../db/schema';
 
 const P: Record<string, string> = {home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',bowl:'M4 11h16a8 8 0 0 1-16 0zM9 4c-1 1 1 2 0 4M13 4c-1 1 1 2 0 4',bus:'M6 4h12a2 2 0 0 1 2 2v10H4V6a2 2 0 0 1 2-2zM4 11h16M7 20v-4M17 20v-4',wifi:'M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5v.01',drop:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',shirt:'M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z',cup:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2 2 0 0 1 0 4h-2M8 3.5v2.5M12 3.5v2.5',card:'M3 6h18v12H3zM3 10h18M7 15h4',fit:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',chart:'M4 19h16M5 15l4-4 3 3 7-7M15 7h4v4',wallet:'M3 7h16a2 2 0 0 1 2 2v10H3zM3 7l12-3v3M16 13h2',dots:'M6 12h.01M12 12h.01M18 12h.01',
@@ -70,7 +71,7 @@ export const TxRow = ({ t, group, onClick }: { t: Transaction; group: string; on
   </button>
 );
 
-export type Tab = 'beranda' | 'rekap' | 'anggaran' | 'investasi';
+type Tab = 'beranda' | 'rekap' | 'anggaran' | 'investasi';
 const TABS: [Tab, string, string][] = [['beranda', 'Beranda', 'home'], ['rekap', 'Rekap', 'rekap'], ['anggaran', 'Anggaran', 'anggaran'], ['investasi', 'Investasi', 'invest']];
 
 export function NavBar({ active, onPlus }: { active: string; onPlus: () => void }) {
@@ -97,3 +98,16 @@ export function AmountInput({ value, onCommit, label }: { value: number; onCommi
 }
 // "1.500.000" (format tampilan) dan "1,5jt" sama-sama diterima.
 const parseAmtLoose = (s: string) => (/[a-z]/i.test(s) ? parseAmt(s) : Number(s.replace(/[^\d]/g, '')) || 0);
+
+export function MonthBar({ month, setMonth, title }: { month: string; setMonth: (m: string) => void; title?: string }) {
+  return (
+    <div class="top">
+      {title && <h1 class="m0">{title}</h1>}
+      <button class="mbtn" aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
+      <b>{monthLabel(month)}</b>
+      <button class="mbtn" aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
+      <span class="sp" />
+      <a class="iconbtn" href="#pengaturan" aria-label="Pengaturan"><Icon k="gear" /></a>
+    </div>
+  );
+}

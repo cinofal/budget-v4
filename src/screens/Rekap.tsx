@@ -1,23 +1,10 @@
-import { catMeta, catRows, monthLabel, monthTx, payRows, portions, PATOK, shiftMonth, totals } from '../domain/budget';
+import { catMeta, catRows, monthLabel, monthTx, payRows, portions, PATOK, totals } from '../domain/budget';
 import { rp } from '../domain/money';
-import { Icon, CatIcon, Meter } from '../ui/kit';
+import { CatIcon, Meter, MonthBar } from '../ui/kit';
 import { useAllTx, useCats, useSettings } from '../ui/data';
 
 const GC: Record<string, string> = { Kebutuhan: 'var(--kb)', Keinginan: 'var(--kn)', Tabungan: 'var(--tb)' };
 const pct = (v: number) => Math.round(v * 100) + '%';
-
-export function MonthBar({ month, setMonth, title }: { month: string; setMonth: (m: string) => void; title?: string }) {
-  return (
-    <div class="top">
-      {title && <h1 style="margin:0">{title}</h1>}
-      <button class="mbtn" aria-label="Bulan sebelumnya" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
-      <b>{monthLabel(month)}</b>
-      <button class="mbtn" aria-label="Bulan berikutnya" onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
-      <span class="sp" />
-      <a class="iconbtn" href="#pengaturan" aria-label="Pengaturan"><Icon k="gear" /></a>
-    </div>
-  );
-}
 
 export function Rekap({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
   const all = useAllTx(), cats = useCats(), st = useSettings();
@@ -36,7 +23,7 @@ export function Rekap({ month, setMonth }: { month: string; setMonth: (m: string
 
       <div class="sh"><b>Porsi 50/30/20</b><span>dari pemasukan</span></div>
       <section class="card">
-        {!por ? <p class="mut" style="margin:0"><b style="color:var(--ink)">Belum ada pemasukan bulan ini.</b><br />Porsi dihitung dari gaji yang diterima. Catat gaji lewat tombol + → Masuk → Gaji.</p>
+        {!por ? <p class="mut m0"><b style="color:var(--ink)">Belum ada pemasukan bulan ini.</b><br />Porsi dihitung dari gaji yang diterima. Catat gaji lewat tombol + → Masuk → Gaji.</p>
           : por.map(x => (
             <div class="grp">
               <div class="lbl"><b>{x.group}{x.group === 'Tabungan' ? ' + sisa' : ''}</b>
@@ -55,7 +42,7 @@ export function Rekap({ month, setMonth }: { month: string; setMonth: (m: string
 
       <div class="sh"><b>Per metode bayar</b></div>
       <section class="card">
-        {!pays.length && <p class="mut" style="margin:0">Belum ada pengeluaran.</p>}
+        {!pays.length && <p class="mut m0">Belum ada pengeluaran.</p>}
         {pays.map(p => (
           <div class="grp">
             <div class="lbl"><b>{p.name}</b><span class="mut">{rp(p.amount)} · {pct(p.share)}</span></div>
@@ -67,7 +54,7 @@ export function Rekap({ month, setMonth }: { month: string; setMonth: (m: string
   );
 }
 
-export function CatLine({ r }: { r: ReturnType<typeof catRows>[number] }) {
+function CatLine({ r }: { r: ReturnType<typeof catRows>[number] }) {
   return (
     <div class="tx" style="cursor:default">
       <CatIcon name={r.name} group={r.group} />
@@ -82,7 +69,7 @@ export function SemuaKategori({ month }: { month: string }) {
   const rows = catRows(monthTx(all, month, st.payday), cats, st.plan);
   return (
     <>
-      <div class="top"><a class="iconbtn" href="#rekap" aria-label="Kembali ke Rekap">←</a><h1 style="margin:0">Semua kategori</h1></div>
+      <div class="top"><a class="iconbtn" href="#rekap" aria-label="Kembali ke Rekap">←</a><h1 class="m0">Semua kategori</h1></div>
       <p class="mut">{monthLabel(month)} · urut dari terbesar</p>
       <div class="list">
         {!rows.length && <p class="mut">Belum ada kategori.</p>}

@@ -3,9 +3,10 @@ import { db } from '../db';
 import { applySuggestion, DEFAULT_POS, setSetting } from '../db/budget';
 import { GROUPS } from '../domain/budget';
 import { parseAmt, rp } from '../domain/money';
+import { normPayday } from '../domain/period';
 import { CatIcon, Field } from '../ui/kit';
 import { MoveSheet } from '../sheets/Misc';
-import { RestoreButton } from './Pengaturan';
+import { RestoreButton } from '../ui/backup';
 
 const Dots = ({ i }: { i: number }) => <div class="odots" aria-hidden="true"><i class={i === 0 ? 'on' : ''} /><i class={i === 1 ? 'on' : ''} /></div>;
 const round = (g: number, s: number) => Math.round((g * s) / 10000) * 10000;
@@ -17,7 +18,7 @@ export function Tutorial({ onEnd }: { onEnd: () => void }) {
     <main class="ob">
       {i === 0 ? <>
         <section class="card" style="text-align:center">
-          <div class="quick" style="margin:0"><input value="makan siang 25rb qris" readOnly aria-label="Contoh ketik cepat" /></div>
+          <div class="quick m0"><input value="makan siang 25rb qris" readOnly aria-label="Contoh ketik cepat" /></div>
           <p class="mut">↓</p>
           <div class="tx" style="cursor:default"><CatIcon name="makan" group="Kebutuhan" /><span class="sp"><b>Makan siang</b><small class="mut">Makan · QRIS</small></span><b>−Rp25.000</b></div>
           <small class="mut">Kenal: rb, jt, qris, gopay, ovo, dana, tunai</small>
@@ -26,12 +27,12 @@ export function Tutorial({ onEnd }: { onEnd: () => void }) {
         <h1>Catat secepat kirim chat</h1>
         <p class="mut">Tulis di kolom Ketik cepat, misalnya “makan siang 25rb qris”. Jumlah, kategori, dan cara bayar terisi sendiri. Kamu tinggal cek, lalu Simpan.</p>
         <Dots i={0} />
-        <div style="display:flex;gap:8px"><button class="btn g" onClick={onEnd}>Lewati</button><button class="btn" style="flex:1" onClick={() => setI(1)}>Lanjut</button></div>
+        <div class="row"><button class="btn g" onClick={onEnd}>Lewati</button><button class="btn f1" onClick={() => setI(1)}>Lanjut</button></div>
       </> : <>
         <section class="card" style="text-align:center;padding:40px 18px">
           <div style="display:flex;justify-content:center"><CatIcon name="tabungan" group="Tabungan" /></div>
           <h2 style="margin:12px 0 4px">Hanya di HP ini</h2>
-          <p class="mut" style="margin:0">Tidak ada akun, tidak terhubung ke bank.</p>
+          <p class="mut m0">Tidak ada akun, tidak terhubung ke bank.</p>
         </section>
         <div class="grow" />
         <h1>Datamu tetap milikmu</h1>
@@ -46,7 +47,7 @@ export function Tutorial({ onEnd }: { onEnd: () => void }) {
 /** Sambutan (langkah 1) -> saran anggaran (langkah 2). */
 export function Welcome({ toast, onDone }: { toast: (t: string) => void; onDone: (go: 'beranda' | 'anggaran') => void }) {
   const [g, setG] = useState(''), [pay, setPay] = useState(''), [err, setErr] = useState(''), [step, setStep] = useState(1), [move, setMove] = useState(false);
-  const salary = parseAmt(g), payday = parseInt(pay, 10) >= 2 && parseInt(pay, 10) <= 31 ? parseInt(pay, 10) : 1;
+  const salary = parseAmt(g), payday = normPayday(pay);
   const finish = async (s: number, go: 'beranda' | 'anggaran') => {
     await applySuggestion(db, s, payday);
     await setSetting(db, 'tutorialDone', '1');
@@ -60,7 +61,7 @@ export function Welcome({ toast, onDone }: { toast: (t: string) => void; onDone:
       <main class="ob">
         <small class="mut">Langkah 2 dari 2</small>
         <h1>Ini saran anggaranmu</h1>
-        <p class="mut" style="margin:0">Dari gaji {rp(salary)}. Angka per pos bisa diubah kapan saja di Anggaran.</p>
+        <p class="mut m0">Dari gaji {rp(salary)}. Angka per pos bisa diubah kapan saja di Anggaran.</p>
         <section class="card">
           {GROUPS.map(k => (
             <div class="srow"><CatIcon name={k === 'Kebutuhan' ? 'kos' : k === 'Keinginan' ? 'kopi' : 'tabungan'} group={k} />
@@ -79,7 +80,7 @@ export function Welcome({ toast, onDone }: { toast: (t: string) => void; onDone:
     <main class="ob">
       <small class="mut">Langkah 1 dari 2</small>
       <h1>Selamat datang 👋</h1>
-      <p class="mut" style="margin:0">Berapa gaji bersih yang kamu terima tiap bulan? Aplikasi menyusun saran anggaran yang nanti bisa kamu ubah.</p>
+      <p class="mut m0">Berapa gaji bersih yang kamu terima tiap bulan? Aplikasi menyusun saran anggaran yang nanti bisa kamu ubah.</p>
       <Field label="Gaji bersih per bulan" error={err}>
         <input inputMode="decimal" value={g} aria-invalid={!!err} placeholder="mis. 7500000 atau 7,5jt" onInput={e => { setG(e.currentTarget.value); setErr(''); }} />
         {salary > 0 && <span class="mut">= {rp(salary)} per bulan</span>}
@@ -88,8 +89,8 @@ export function Welcome({ toast, onDone }: { toast: (t: string) => void; onDone:
         <input inputMode="numeric" maxLength={2} aria-label="Tanggal gajian" placeholder="1" value={pay} onInput={e => setPay(e.currentTarget.value)} /></div>
       <div class="grow" />
       <button class="btn" onClick={() => (salary > 0 ? setStep(2) : setErr('Isi gaji bersihnya dulu (angka, mis. 7500000 atau 7,5jt), atau pilih Isi sendiri.'))}>Lanjut</button>
-      <div style="display:flex;gap:8px">
-        <button class="btn g" style="flex:1" onClick={() => finish(0, 'anggaran')}>Isi sendiri</button>
+      <div class="row">
+        <button class="btn g f1" onClick={() => finish(0, 'anggaran')}>Isi sendiri</button>
         <RestoreButton toast={toast} class="btn g" onRestored={() => setSetting(db, 'tutorialDone', '1').then(() => onDone('beranda'))} />
       </div>
       <button class="link" onClick={() => setMove(true)}>Pindah dari HP lama? →</button>

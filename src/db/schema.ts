@@ -27,7 +27,7 @@ export interface InvestmentTx {
   id: string; kind: 'Beli' | 'Jual' | 'Dividen' | 'Kupon/bunga'; instrument: string; code: string;
   platform: string; qty: number; amount: number; date: string; accountId?: string; ts: number;
 }
-export interface Price { code: string; price: number }
+interface Price { code: string; price: number }
 
 export class BudgetDB extends Dexie {
   settings!: Table<Setting, string>;

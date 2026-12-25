@@ -1,7 +1,7 @@
 import type { BudgetDB, Transaction } from './schema';
 import { today, uid } from '../domain/period';
 
-export type NewTx = Omit<Transaction, 'id' | 'ts' | 'date'> & { date?: string };
+type NewTx = Omit<Transaction, 'id' | 'ts' | 'date'> & { date?: string };
 
 /** Simpan transaksi; kembalikan fungsi urungkan (hapus lagi). */
 export async function addTransaction(db: BudgetDB, t: NewTx) {

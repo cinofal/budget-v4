@@ -5,7 +5,7 @@ import { rp } from './money';
 
 export type PlanKey = 'now' | 'later';
 export const GROUPS: Group[] = ['Kebutuhan', 'Keinginan', 'Tabungan'];
-export const ADM = 'Biaya admin bank';
+const ADM = 'Biaya admin bank';
 export const INCOME_CATS = ['Gaji', 'Pemasukan lain', 'Saldo awal'];
 
 const pv = (r: { planNow: number; planLater: number }, p: PlanKey) => (p === 'later' ? r.planLater : r.planNow) || 0;
@@ -47,7 +47,7 @@ export function spentByGroup(list: Transaction[], cats: Category[]) {
   return g;
 }
 
-export interface Warning { level: 'r' | 'o'; title: string; sub: string; category?: string }
+interface Warning { level: 'r' | 'o'; title: string; sub: string; category?: string }
 
 export function warnings(list: Transaction[], cats: Category[], p: PlanKey, warnPct: number): Warning[] {
   const W: Warning[] = [], thr = (warnPct >= 50 && warnPct <= 100 ? warnPct : 90) / 100;
@@ -95,7 +95,7 @@ export function portions(list: Transaction[], cats: Category[]) {
   });
 }
 
-export interface CatRow { name: string; group: Group; budget: number; used: number }
+interface CatRow { name: string; group: Group; budget: number; used: number }
 /** Pemakaian per kategori (pos + kategori tanpa anggaran), terbesar dulu. */
 export function catRows(list: Transaction[], cats: Category[], p: PlanKey): CatRow[] {
   const by: Record<string, number> = {};

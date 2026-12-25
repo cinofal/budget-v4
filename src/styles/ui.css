@@ -111,3 +111,6 @@ a.warn,a.iconbtn{text-decoration:none;color:var(--ink)}
 .odots{display:flex;gap:4px;justify-content:center}.odots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.odots i.on{width:18px;background:var(--acc)}
 .link{background:none;border:0;color:var(--acc);font-weight:700;padding:8px}
 .psub.ferr{color:var(--red)}
+/* utilitas kecil (pengganti inline style yang berulang) */
+.m0{margin:0}.wide{width:100%}.sm{font-size:13px}.f1{flex:1}.row{display:flex;gap:8px}
+.btn.soft{background:var(--soft);color:var(--ink)}

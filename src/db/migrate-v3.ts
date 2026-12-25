@@ -12,7 +12,7 @@ export const V3_KEYS = {
 } as const;
 
 type Obj = Record<string, any>;
-export interface V4Data {
+interface V4Data {
   settings: Setting[]; accounts: Account[]; incomeLines: IncomeLine[]; categories: Category[];
   transactions: Transaction[]; transfers: Transfer[]; goals: Goal[]; investmentTx: InvestmentTx[];
   prices: { code: string; price: number }[];

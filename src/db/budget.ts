@@ -3,7 +3,7 @@ import type { PlanKey } from '../domain/budget';
 import { uid } from '../domain/period';
 
 // Template anggaran awal, sama dengan v3 (DEF). share = porsi saran dari gaji bersih.
-export const DEFAULT_INCOME = ['Gaji pokok', 'Tunjangan', 'Uang makan & transport', 'Potongan (BPJS, pajak)'];
+const DEFAULT_INCOME = ['Gaji pokok', 'Tunjangan', 'Uang makan & transport', 'Potongan (BPJS, pajak)'];
 export const DEFAULT_POS: [string, Group, number][] = [
   ['Kos / sewa', 'Kebutuhan', 0.2], ['Listrik', 'Kebutuhan', 0.03], ['Makan', 'Kebutuhan', 0.18], ['Transport', 'Kebutuhan', 0.04],
   ['Internet / pulsa', 'Kebutuhan', 0.015], ['Kebutuhan harian (sabun, dll)', 'Kebutuhan', 0.025], ['Laundry', 'Kebutuhan', 0.01],

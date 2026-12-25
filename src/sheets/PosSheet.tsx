@@ -33,8 +33,8 @@ export function PosSheet({ pos, plan, onClose, onDone }: { pos: Partial<Category
         <input inputMode="decimal" value={amt} onInput={e => setAmt(e.currentTarget.value)} placeholder="mis. 230rb" />
         {amount > 0 && <span class="mut">= {rp(amount)}</span>}
       </Field>
-      {pos.id && <button class="btn r" style="width:100%" onClick={del}>Hapus pos</button>}
-      {pos.id && <p class="mut" style="font-size:13px">Transaksi lama dengan pos ini tetap tersimpan.</p>}
+      {pos.id && <button class="btn r wide" onClick={del}>Hapus pos</button>}
+      {pos.id && <p class="mut sm">Transaksi lama dengan pos ini tetap tersimpan.</p>}
     </Sheet>
   );
 }
