@@ -22,12 +22,16 @@ function BackupNote({ count, raw, toast }: { count: number; raw: Record<string, 
   );
 }
 import { QuickEntry } from '../ui/QuickEntry';
+import { useAccounts } from '../ui/data';
+import { roles } from '../domain/accounts';
+import type { OpenAcc } from './Anggaran';
 import { useLive } from '../ui/useLive';
 import type { Quick } from '../domain/quickEntry';
 
 const GC: Record<string, string> = { Kebutuhan: 'var(--kb)', Keinginan: 'var(--kn)', Tabungan: 'var(--tb)' };
 
-export function Beranda({ openTx, month, setMonth, toast }: { openTx: (d: Partial<Transaction> | Quick) => void; month: string; setMonth: (m: string) => void; toast: (t: string) => void }) {
+export function Beranda({ openTx, openAcc, month, setMonth, toast }: { openTx: (d: Partial<Transaction> | Quick) => void; openAcc: OpenAcc; month: string; setMonth: (m: string) => void; toast: (t: string) => void }) {
+  const acc = useAccounts();
   const all = useLive(() => db.transactions.toArray(), [], []);
   const cats = useLive(() => db.categories.orderBy('order').toArray(), [], []);
   const inc = useLive(() => db.incomeLines.orderBy('order').toArray(), [], []);
@@ -69,6 +73,17 @@ export function Beranda({ openTx, month, setMonth, toast }: { openTx: (d: Partia
           {[['Masuk', T.i], ['Keluar', T.o], ['Selisih', T.i - T.o]].map(([l, v]) => <div><small>{l}</small><b>{rp(v as number)}</b></div>)}
         </div>
       </section>
+
+      {acc.length > 0 && <>
+        <div class="sh"><b>Saldo rekening</b><span>{acc.some(a => a.bal != null) ? 'total ' + rp(acc.reduce((s, a) => s + (a.bal || 0), 0)) : ''}</span></div>
+        <div class="accs">
+          {acc.map(a => (
+            <button onClick={() => openAcc({ ...a, isPay: a.id === roles(acc, st || {}).pay })} aria-label={`Rekening ${a.name}, ${a.bal == null ? 'saldo belum diisi' : 'saldo ' + rp(a.bal)}`}>
+              <small>{a.name}</small>{a.bal == null ? <b class="fill">Isi saldo</b> : <b style={a.bal < 0 ? 'color:var(--red)' : ''}>{rp(a.bal)}</b>}
+            </button>
+          ))}
+        </div>
+      </>}
 
       <div class="qa">
         <button class="btn g" onClick={() => openTx({ type: 'out' })}>↓ Pengeluaran</button>

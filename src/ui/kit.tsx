@@ -6,7 +6,7 @@ import { parseAmt, rp } from '../domain/money';
 import { monthLabel, shiftMonth } from '../domain/budget';
 import type { Transaction } from '../db/schema';
 
-const P: Record<string, string> = {home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',bowl:'M4 11h16a8 8 0 0 1-16 0zM9 4c-1 1 1 2 0 4M13 4c-1 1 1 2 0 4',bus:'M6 4h12a2 2 0 0 1 2 2v10H4V6a2 2 0 0 1 2-2zM4 11h16M7 20v-4M17 20v-4',wifi:'M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5v.01',drop:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',shirt:'M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z',cup:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2 2 0 0 1 0 4h-2M8 3.5v2.5M12 3.5v2.5',card:'M3 6h18v12H3zM3 10h18M7 15h4',fit:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',chart:'M4 19h16M5 15l4-4 3 3 7-7M15 7h4v4',wallet:'M3 7h16a2 2 0 0 1 2 2v10H3zM3 7l12-3v3M16 13h2',dots:'M6 12h.01M12 12h.01M18 12h.01',
+const P: Record<string, string> = {home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',bowl:'M4 11h16a8 8 0 0 1-16 0zM9 4c-1 1 1 2 0 4M13 4c-1 1 1 2 0 4',bus:'M6 4h12a2 2 0 0 1 2 2v10H4V6a2 2 0 0 1 2-2zM4 11h16M7 20v-4M17 20v-4',wifi:'M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5v.01',drop:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',shirt:'M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z',cup:'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2 2 0 0 1 0 4h-2M8 3.5v2.5M12 3.5v2.5',card:'M3 6h18v12H3zM3 10h18M7 15h4',fit:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',chart:'M4 19h16M5 15l4-4 3 3 7-7M15 7h4v4',wallet:'M3 7h16a2 2 0 0 1 2 2v10H3zM3 7l12-3v3M16 13h2',dots:'M6 12h.01M12 12h.01M18 12h.01',bank:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
   rekap:'M5 20V11M12 20V5M19 20v-6',anggaran:'M12 3.5V12l6 4.5M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z',invest:'M4 18l5-5 4 3 7-8M15 8h5v5',plus:'M12 5v14M5 12h14',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.18 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'};
 
 export const Icon = ({ k, size = 21 }: { k: string; size?: number }) => (
@@ -128,3 +128,10 @@ export const HeroOrnament = () => (
     <g fill="#fff"><circle cx="304" cy="44" r="4" fill-opacity=".55" /><circle cx="270" cy="77" r="2.5" fill-opacity=".4" /><circle cx="324" cy="98" r="2" fill-opacity=".35" /></g>
   </svg>
 );
+
+/** Pilih rekening untuk transaksi (Figma S1d). Tidak tampil kalau belum ada rekening. */
+export function AccountChips({ accounts, value, onChange, label = 'Dari rekening' }: { accounts: { id: string; name: string }[]; value?: string; onChange: (id?: string) => void; label?: string }) {
+  if (!accounts.length) return null;
+  const NONE = 'Tidak dicatat', cur = accounts.find(a => a.id === value)?.name || NONE;
+  return <Field label={label} group><Chips label={label} value={cur} options={[...accounts.map(a => a.name), NONE]} onChange={n => onChange(accounts.find(a => a.name === n)?.id)} /></Field>;
+}

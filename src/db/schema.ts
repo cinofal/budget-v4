@@ -4,7 +4,10 @@ import Dexie, { type Table } from 'dexie';
 export type Group = 'Kebutuhan' | 'Keinginan' | 'Tabungan';
 
 export interface Setting { key: string; value: unknown }
-export interface Account { id: string; name: string; role: '' | 'darurat' | 'investasi'; adminFee: number; adminDay?: number; adminFrom?: string }
+export interface Account {
+  id: string; name: string; role: '' | 'darurat' | 'investasi'; adminFee: number; adminDay?: number; adminFrom?: string;
+  balanceBase?: number; balanceAt?: number; // saldo yang disamakan dengan aplikasi bank, dan kapan (ms)
+}
 export interface IncomeLine { id: string; name: string; planNow: number; planLater: number; isDeduction: boolean; order: number }
 export interface Category {
   id: string; name: string; group: Group; planNow: number; planLater: number;

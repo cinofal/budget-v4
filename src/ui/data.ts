@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { balance } from '../domain/accounts';
 import type { PlanKey } from '../domain/budget';
 import { normPayday } from '../domain/period';
 import { useLive } from './useLive';
@@ -11,3 +12,11 @@ export function useSettings() {
 export const useCats = () => useLive(() => db.categories.orderBy('order').toArray(), [], []) || [];
 export const useIncome = () => useLive(() => db.incomeLines.orderBy('order').toArray(), [], []) || [];
 export const useAllTx = () => useLive(() => db.transactions.toArray(), [], []) || [];
+
+/** Rekening beserta saldonya (null = belum disamakan dengan aplikasi bank). */
+export function useAccounts() {
+  return useLive(async () => {
+    const [acc, tx, inv, mv, cats] = await Promise.all([db.accounts.toArray(), db.transactions.toArray(), db.investmentTx.toArray(), db.transfers.toArray(), db.categories.toArray()]);
+    return acc.map(a => ({ ...a, bal: balance(a, { tx, inv, mv, cats }) }));
+  }, [], []) || [];
+}

@@ -1,5 +1,5 @@
 import { BudgetDB } from './schema';
-import { migrateFromLocalStorage } from './migrate-v3';
+import { migrateFromLocalStorage, patchV3Accounts } from './migrate-v3';
 
 export const db = new BudgetDB();
 
@@ -7,5 +7,7 @@ export const db = new BudgetDB();
 export async function initDb() {
   // Minta browser tidak menghapus data saat memori penuh (terutama iOS).
   navigator.storage?.persist?.().catch(() => {});
-  return migrateFromLocalStorage(db);
+  const r = await migrateFromLocalStorage(db);
+  await patchV3Accounts(db);
+  return r;
 }

@@ -5,7 +5,8 @@ import { addTransaction, deleteTransaction } from '../db/tx';
 import { INCOME_CATS } from '../domain/budget';
 import { parseAmt, rp } from '../domain/money';
 import { today } from '../domain/period';
-import { Chips, Field, Segmented, Sheet } from '../ui/kit';
+import { AccountChips, Chips, Field, Segmented, Sheet } from '../ui/kit';
+import { roles } from '../domain/accounts';
 import { useLive } from '../ui/useLive';
 
 const PAYS = ['QRIS', 'Tunai', 'Transfer bank', 'GoPay', 'OVO', 'DANA', 'ShopeePay', 'Kartu debit', 'Kartu kredit', 'Paylater'];
@@ -15,6 +16,14 @@ type Draft = Partial<Transaction>;
 /** Catat (tanpa id) atau Ubah (dengan id) transaksi. Ubah punya tombol Hapus + konfirmasi. */
 export function TxSheet({ initial, onClose, onDone }: { initial: Draft; onClose: () => void; onDone: Done }) {
   const cats = useLive(() => db.categories.orderBy('order').toArray(), [], []);
+  const accs = useLive(() => db.accounts.toArray(), [], []) || [];
+  // Rekening default untuk catatan baru: terakhir dipakai, kalau tidak ada = rekening gaji masuk.
+  const defAcc = useLive(async () => {
+    const [a, last, pay] = await Promise.all([db.accounts.toArray(), db.settings.get('lastAccount'), db.settings.get('payAccountId')]);
+    return a.some(x => x.id === last?.value) ? (last!.value as string) : roles(a, { payAccountId: pay?.value }).pay;
+  }, [], undefined);
+  const [accPicked, setAcc] = useState<string | null | undefined>(initial.id || initial.accountId ? initial.accountId ?? null : undefined);
+  const accountId = accPicked === undefined ? defAcc : accPicked ?? undefined;
   const [d, setD] = useState<Draft>({ type: 'out', payMethod: 'QRIS', note: '', date: today(), ...initial });
   const [amt, setAmt] = useState(initial.amount ? String(initial.amount) : '');
   const [err, setErr] = useState('');
@@ -28,7 +37,8 @@ export function TxSheet({ initial, onClose, onDone }: { initial: Draft; onClose:
 
   const save = async () => {
     if (!(amount > 0)) return setErr('Isi jumlahnya dulu, lebih dari 0.');
-    const row = { type: d.type!, amount, categoryName: d.categoryName || catOpts[0], payMethod: d.payMethod!, note: (d.note || '').trim(), date: d.date || today(), ...(d.accountId ? { accountId: d.accountId } : {}) };
+    const row = { type: d.type!, amount, categoryName: d.categoryName || catOpts[0], payMethod: d.payMethod!, note: (d.note || '').trim(), date: d.date || today(), ...(accountId ? { accountId } : {}) };
+    if (accs.length) await db.settings.put({ key: 'lastAccount', value: accountId || '' });
     if (editing) {
       const old = (await db.transactions.get(initial.id!))!;
       await db.transactions.put({ ...old, ...row });
@@ -60,6 +70,7 @@ export function TxSheet({ initial, onClose, onDone }: { initial: Draft; onClose:
         {amount > 0 && <span class="mut">= {rp(amount)}</span>}
       </Field>
       <Field label="Kategori" group><Chips label="Kategori" value={d.categoryName || catOpts[0]} options={withCur(catOpts, d.categoryName)} onChange={categoryName => set({ categoryName })} /></Field>
+      <AccountChips accounts={accs} value={accountId} label={d.type === 'in' ? 'Masuk ke rekening' : 'Dari rekening'} onChange={id => setAcc(id ?? null)} />
       <Field label="Cara bayar" group><Chips label="Cara bayar" value={d.payMethod!} options={withCur(PAYS, d.payMethod)} onChange={payMethod => set({ payMethod })} /></Field>
       <Field label="Catatan (opsional)"><input value={d.note} onInput={e => set({ note: e.currentTarget.value })} placeholder="mis. Makan siang" /></Field>
       <Field label="Tanggal"><input type="date" value={d.date} max="2100-12-31" onInput={e => set({ date: e.currentTarget.value || today() })} /></Field>

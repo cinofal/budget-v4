@@ -4,7 +4,8 @@ import type { InvestmentTx } from '../db/schema';
 import { dec, INSTRUMENTS, KINDS, ownedQty, qtyUnit } from '../domain/invest';
 import { parseAmt, rp } from '../domain/money';
 import { today, uid } from '../domain/period';
-import { Chips, Field, Sheet } from '../ui/kit';
+import { AccountChips, Chips, Field, Sheet } from '../ui/kit';
+import { useLive } from '../ui/useLive';
 import type { Done } from './TxSheet';
 
 type Draft = Partial<InvestmentTx>;
@@ -19,6 +20,7 @@ export function InvSheet({ initial, onClose, onDone }: { initial: Draft; onClose
   const [err, setErr] = useState('');
   const [confirmDel, setConfirmDel] = useState(false);
   const set = (p: Draft) => { setD(x => ({ ...x, ...p })); setErr(''); };
+  const accs = useLive(() => db.accounts.toArray(), [], []) || [];
   const needQty = d.kind === 'Beli' || d.kind === 'Jual';
   const unit = qtyUnit(d.instrument!);
 
@@ -31,6 +33,7 @@ export function InvSheet({ initial, onClose, onDone }: { initial: Draft; onClose
     }
     const row: InvestmentTx = { ...(initial as InvestmentTx), id: initial.id || uid(), ts: initial.ts || Date.now(),
       kind: d.kind!, instrument: d.instrument!, code, platform: (d.platform || '').trim(), qty: q, amount, date: d.date };
+    if (d.accountId) row.accountId = d.accountId; else delete row.accountId;
     const old = editing ? await db.investmentTx.get(row.id) : undefined;
     await db.investmentTx.put(row);
     onDone(editing ? 'Perubahan disimpan.' : 'Transaksi investasi disimpan.', () => (old ? db.investmentTx.put(old) : db.investmentTx.delete(row.id)));
@@ -63,6 +66,7 @@ export function InvSheet({ initial, onClose, onDone }: { initial: Draft; onClose
         <Field label={needQty ? 'Nilai total' : 'Nilai diterima'}><input inputMode="decimal" value={amt} placeholder="mis. 4,4jt" aria-invalid={!!err && !(parseAmt(amt) > 0)} onInput={e => { setAmt(e.currentTarget.value); setErr(''); }} /></Field>
       </div>
       <Field label="Tanggal"><input type="date" value={d.date} max="2100-12-31" onInput={e => set({ date: e.currentTarget.value })} /></Field>
+      <AccountChips accounts={accs} value={d.accountId} label={d.kind === 'Beli' ? 'Dibayar dari rekening' : 'Masuk ke rekening'} onChange={accountId => set({ accountId })} />
       {err && <p class="ferr m0" role="alert">{err}</p>}
       <p class="mut sm m0">Saham dihitung per lot (1 lot = 100 lembar). Dividen dan kupon cukup isi nilainya.</p>
     </Sheet>

@@ -6,7 +6,67 @@ import type { Category } from '../db/schema';
 import { GROUPS, plan as calcPlan, planValue, type PlanKey } from '../domain/budget';
 import { parseAmt, rp } from '../domain/money';
 import { AmountInput, CatIcon, Chips, Field } from '../ui/kit';
-import { useCats, useIncome, useSettings } from '../ui/data';
+import { useAccounts, useCats, useIncome, useSettings } from '../ui/data';
+import type { Account, IncomeLine } from '../db/schema';
+import { split } from '../domain/accounts';
+import { periodOf, today } from '../domain/period';
+import { monthLabel } from '../domain/budget';
+import { recordPayTransfers, undoPayTransfers } from '../db/accounts';
+import { useLive } from '../ui/useLive';
+
+export type OpenAcc = (a: (Account & { bal: number | null; isPay: boolean }) | 'setup') => void;
+
+/** Rekening & pembagian gaji (Figma 03/03c/03d). */
+function Rekening({ cats, inc, ep, openAcc }: { cats: Category[]; inc: IncomeLine[]; ep: PlanKey; openAcc: OpenAcc }) {
+  const acc = useAccounts(), st = useSettings();
+  const per = periodOf(today(), st.payday), tag = 'gaji-' + per;
+  const done = useLive(() => db.transfers.where('tag').equals(tag).count(), [tag], 0);
+  if (!acc.length) return (
+    <>
+      <div class="sh"><b>Rekening</b></div>
+      <section class="card">
+        <div class="row" style="align-items:flex-start"><CatIcon name="bank" group="x" />
+          <span class="sp"><b>Gaji dibagi ke beberapa rekening?</b><br /><small class="mut">Mis. satu rekening untuk kebutuhan, satu untuk dana darurat, satu untuk investasi. Aplikasi menghitung berapa yang ditransfer ke tiap rekening saat gajian.</small></span></div>
+        <button class="btn wide" style="margin-top:12px" onClick={() => openAcc('setup')}>Atur rekening</button>
+      </section>
+    </>
+  );
+  const S = split(acc, cats, inc, ep, st.raw), payR = S.rows.find(r => r.id === S.pay)!, tr = S.rows.filter(r => r.id !== S.pay && r.v > 0);
+  const names = (r: (typeof S.rows)[0]) => r.items.map(i => i.name).join(', ');
+  return (
+    <>
+      <div class="sh"><b>Rekening</b><span>dibagi saat gajian</span></div>
+      <div class="list">
+        {S.rows.map(r => {
+          const a = acc.find(x => x.id === r.id)!;
+          return (
+            <button class="pos" onClick={() => openAcc({ ...a, isPay: r.id === S.pay })}>
+              <CatIcon name="bank" group="x" />
+              <span class="sp" style="min-width:0"><span class="nm" style="padding:0">{r.name}</span><br />
+                <small class="mut ell">{a.bal != null ? 'Saldo ' + rp(a.bal) + ' · ' : ''}{r.id === S.pay ? 'Gaji masuk · ' : ''}{names(r) || 'belum ada pos'}</small></span>
+              <b>{rp(r.v)}</b>
+            </button>
+          );
+        })}
+        <button class="addpos" onClick={() => openAcc('setup')}>+ Tambah rekening</button>
+      </div>
+      <section class="card" style="margin-top:10px">
+        <b>Saat gajian</b>
+        {S.income <= 0 ? <p class="mut sm">Isi pemasukan di atas untuk menghitung transfer.</p> : <>
+          <ol class="steps">
+            {tr.map(r => <li><b>Transfer {rp(r.v)} ke {r.name}</b><span>{names(r)}</span></li>)}
+            <li><b>Sisakan {rp(payR.v)} di {payR.name}</b><span>{names(payR) || 'tidak ada pos'}</span></li>
+          </ol>
+          {S.buffer < 0 && <p class="ferr sm">Alokasi melebihi penerimaan {rp(-S.buffer)}. Kurangi beberapa pos dulu.</p>}
+          {tr.length > 0 && (done
+            ? <div class="done" role="status"><span class="sp sm">✓ Transfer gajian {monthLabel(per)} sudah dicatat. Saldo rekening sudah diperbarui.</span><button class="btn g" onClick={() => undoPayTransfers(db, tag)}>Batalkan</button></div>
+            : <><p class="mut sm">Sudah gajian dan transfer? Ketuk tombol ini supaya saldo tiap rekening ikut berpindah.</p>
+              <button class="btn wide" onClick={() => recordPayTransfers(db, tag, S.pay, tr)}>Catat transfer gajian</button></>)}
+        </>}
+      </section>
+    </>
+  );
+}
 
 const GC: Record<string, string> = { Kebutuhan: 'var(--kb)', Keinginan: 'var(--kn)', Tabungan: 'var(--tb)' };
 const PLANS: [PlanKey, string][] = [['now', 'Rencana sekarang'], ['later', 'Rencana nanti']];
@@ -34,7 +94,7 @@ function Setup() {
   );
 }
 
-export function Anggaran({ openPos }: { openPos: (pos: Partial<Category>, plan: PlanKey) => void }) {
+export function Anggaran({ openPos, openAcc }: { openPos: (pos: Partial<Category>, plan: PlanKey) => void; openAcc: OpenAcc }) {
   const cats = useCats(), inc = useIncome(), st = useSettings();
   const [view, setView] = useState<PlanKey | null>(null);
   const ep = view || st.plan;
@@ -102,6 +162,7 @@ export function Anggaran({ openPos }: { openPos: (pos: Partial<Category>, plan: 
           </>
         );
       })}
+      <Rekening cats={cats} inc={inc} ep={ep} openAcc={openAcc} />
     </>
   );
 }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { BudgetDB } from '../src/db/schema';
-import { importV3, migrateFromLocalStorage, v3ToV4, V3_KEYS } from '../src/db/migrate-v3';
+import { importV3, migrateFromLocalStorage, patchV3Accounts, v3ToV4, V3_KEYS } from '../src/db/migrate-v3';
 
 const v3 = {
   app: 'budget-bulanan', ver: 3,
@@ -74,5 +74,36 @@ describe.skipIf(!files.length)('file cadangan asli', () => {
     const res = await importV3(db, o);
     expect(res.transactions).toBe(Object.keys(o.tx).length);
     expect(res.categories).toBe((o.budget?.pos || []).length);
+  });
+});
+
+describe('rekening v3 (perbaikan 4b)', () => {
+  const v3 = { app: 'budget-bulanan', tx: {}, budget: { payAc: 'a1', sisaAc: 'a2', admDone: ['a1-2026-11'],
+    acc: [{ id: 'a1', n: 'BRI', adm: 12500, admD: 25, admFrom: '2026-11-01', base: 2_350_000, bts: 1_765_000_000_000 }, { id: 'a2', n: 'BSI' }] } };
+  const ls = (o: unknown) => ({ getItem: (k: string) => (k === V3_KEYS.data ? JSON.stringify(o) : null) });
+
+  it('migrasi baru membawa saldo, rekening gaji/sisa, dan admin yang sudah dicatat', () => {
+    const d = v3ToV4(v3);
+    expect(d.accounts[0]).toMatchObject({ balanceBase: 2_350_000, balanceAt: 1_765_000_000_000, adminFee: 12500 });
+    expect(d.accounts[1].balanceBase).toBeUndefined();
+    const s = Object.fromEntries(d.settings.map(x => [x.key, x.value]));
+    expect(s).toMatchObject({ payAccountId: 'a1', restAccountId: 'a2', adminDone: ['a1-2026-11'] });
+  });
+
+  it('perbaikan sekali jalan untuk pengguna yang sudah migrasi, tanpa menimpa isian v4', async () => {
+    const db = new BudgetDB('p-' + Math.random());
+    await db.accounts.bulkAdd([{ id: 'a1', name: 'BRI', role: '', adminFee: 12500 }, { id: 'a2', name: 'BSI', role: '', adminFee: 0, balanceBase: 99, balanceAt: 1 }]);
+    await db.settings.bulkPut([{ key: 'migratedFromV3At', value: 1 }, { key: 'restAccountId', value: 'a1' }]);
+    expect(await patchV3Accounts(db, ls(v3))).toBe(3); // saldo a1, payAccountId, adminDone
+    expect(await db.accounts.get('a1')).toMatchObject({ balanceBase: 2_350_000 });
+    expect((await db.accounts.get('a2'))!.balanceBase).toBe(99);
+    expect((await db.settings.get('restAccountId'))!.value).toBe('a1');
+    expect(await patchV3Accounts(db, ls(v3))).toBe(0); // hanya sekali
+  });
+
+  it('tidak jalan untuk pengguna baru (tidak migrasi dari v3)', async () => {
+    const db = new BudgetDB('p-' + Math.random());
+    expect(await patchV3Accounts(db, ls(v3))).toBe(0);
+    expect(await db.settings.get('v3AccountsPatched')).toBeUndefined();
   });
 });

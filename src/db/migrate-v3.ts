@@ -24,6 +24,13 @@ const plan = (p: unknown) => (p === 'pg3' ? 'later' : 'now') as 'now' | 'later';
 const GROUPS: Group[] = ['Kebutuhan', 'Keinginan', 'Tabungan'];
 const entries = (o: unknown): [string, Obj][] => (o && typeof o === 'object' ? Object.entries(o as Obj) : []);
 
+/** Pengaturan rekening v3: rekening gaji masuk, rekening sisa, dan biaya admin yang sudah dicatat (cegah dobel). */
+const accountSettings = (b: Obj): Setting[] => [
+  ...(b.payAc ? [{ key: 'payAccountId', value: String(b.payAc) }] : []),
+  ...(b.sisaAc ? [{ key: 'restAccountId', value: String(b.sisaAc) }] : []),
+  ...(Array.isArray(b.admDone) && b.admDone.length ? [{ key: 'adminDone', value: b.admDone.map(String) }] : []),
+];
+
 /** Ubah objek data v3 menjadi baris-baris tabel v4. Murni, tanpa efek samping. */
 export function v3ToV4(o: Obj, extra: Partial<Record<keyof typeof V3_KEYS, string | null>> = {}): V4Data {
   if (!o || typeof o !== 'object' || typeof o.tx !== 'object') throw new Error('Bukan data Budget Bulanan v3');
@@ -36,6 +43,7 @@ export function v3ToV4(o: Obj, extra: Partial<Record<keyof typeof V3_KEYS, strin
   ];
   if (b.warnPct != null) settings.push({ key: 'warnPct', value: Number(b.warnPct) });
   if (b.efMonths != null) settings.push({ key: 'efMonths', value: Number(b.efMonths) });
+  settings.push(...accountSettings(b));
   const map: [keyof typeof V3_KEYS, string][] = [['lastBackup', 'lastBackupAt'], ['lastPay', 'lastPay'], ['lastAccount', 'lastAccount'], ['tutorial', 'tutorialDone'], ['pin', 'pinHash']];
   for (const [k, key] of map) if (extra[k]) settings.push({ key, value: extra[k] });
 
@@ -44,6 +52,7 @@ export function v3ToV4(o: Obj, extra: Partial<Record<keyof typeof V3_KEYS, strin
     accounts: (b.acc || []).map((a: Obj): Account => ({
       id: String(a.id), name: String(a.n ?? ''), role: a.role || '', adminFee: int(a.adm),
       ...(a.admD ? { adminDay: int(a.admD) } : {}), ...(a.admFrom ? { adminFrom: a.admFrom } : {}),
+      ...(a.base != null ? { balanceBase: int(a.base), balanceAt: int(a.bts) } : {}),
     })),
     incomeLines: (b.inc || []).map((r: Obj, i: number): IncomeLine => ({
       id: 'inc' + i, name: String(r.n ?? ''), planNow: int(r.pg2), planLater: int(r.pg3), isDeduction: !!r.minus, order: i,
@@ -103,4 +112,24 @@ export async function migrateFromLocalStorage(db: BudgetDB, ls: Pick<Storage, 'g
   const res = await importV3(db, JSON.parse(raw), extra);
   await db.settings.put({ key: 'migratedFromV3At', value: Date.now() });
   return res;
+}
+
+/**
+ * Perbaikan sekali jalan (Fase 4b): migrasi awal belum membawa saldo rekening (base/bts), rekening gaji/sisa,
+ * dan daftar biaya admin yang sudah dicatat. Ambil dari localStorage v3 yang masih disimpan; tidak menimpa isian v4.
+ */
+export async function patchV3Accounts(db: BudgetDB, ls: Pick<Storage, 'getItem'> = localStorage) {
+  if (!(await db.settings.get('migratedFromV3At')) || (await db.settings.get('v3AccountsPatched'))) return 0;
+  let b: Obj = {};
+  try { b = JSON.parse(ls.getItem(V3_KEYS.data) || '{}').budget || {}; } catch { /* data v3 rusak: tidak ada yang bisa diambil */ }
+  let n = 0;
+  await db.transaction('rw', db.accounts, db.settings, async () => {
+    for (const a of (b.acc || []) as Obj[]) {
+      const cur = await db.accounts.get(String(a.id));
+      if (cur && cur.balanceBase == null && a.base != null) { await db.accounts.update(cur.id, { balanceBase: int(a.base), balanceAt: int(a.bts) }); n++; }
+    }
+    for (const s of accountSettings(b)) if (!(await db.settings.get(s.key))) { await db.settings.put(s); n++; }
+    await db.settings.put({ key: 'v3AccountsPatched', value: Date.now() });
+  });
+  return n;
 }

@@ -128,3 +128,14 @@ a.warn,a.iconbtn{text-decoration:none;color:var(--ink)}
 }
 @keyframes orn-drift{to{transform:translate(-18px,14px)}}
 @keyframes orn-wave{to{transform:translateX(-14px)}}
+/* Rekening */
+.sheet p.m0+.field,.sheet p.m0+div.pair{margin-top:12px}
+.accset{border:0;padding:0;margin:4px 0 0}.accset legend{font-weight:700;font-size:14px;padding:0;margin-bottom:8px}
+.accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.accs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:16px;background:var(--card);border:0;color:inherit;font:inherit;min-height:56px}
+.accs button small{font-size:12px;opacity:.7;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accs button b{font-size:15px}.accs button b.fill{color:var(--acc)}
+.steps{margin:8px 0 12px;padding-left:20px}.steps li{margin-bottom:8px}.steps li span{display:block;font-size:12px;color:var(--mut)}
+.done{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--tbs);margin-top:8px}
+button.pos{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

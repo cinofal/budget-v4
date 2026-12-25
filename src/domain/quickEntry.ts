@@ -12,7 +12,7 @@ const PAYK: [RegExp, string][] = [
 /** Kunci ikon dari nama pos/catatan; juga dipakai untuk menebak kategori. */
 export const iconKey = (s: string): string => {
   const n = (s || '').toLowerCase();
-  return /kos|sewa|rumah|kontrak/.test(n) ? 'home' : /motor|mobil|sepeda/.test(n) ? 'bus' : /\bhp\b|laptop|gadget/.test(n) ? 'wifi'
+  return /^bank$|admin bank|rekening/.test(n) ? 'bank' : /kos|sewa|rumah|kontrak/.test(n) ? 'home' : /motor|mobil|sepeda/.test(n) ? 'bus' : /\bhp\b|laptop|gadget/.test(n) ? 'wifi'
     : /listrik|pln|token/.test(n) ? 'bolt' : /makan|minum|warteg|food|sarapan|nasi|belanja dapur|sayur/.test(n) ? 'bowl'
     : /transport|bensin|ojek|ojol|grab|gojek|maxim|taksi|angkot|bus|krl|mrt|tol|parkir/.test(n) ? 'bus'
     : /internet|pulsa|wifi|kuota/.test(n) ? 'wifi' : /harian|sabun|mandi|toilet/.test(n) ? 'drop'
