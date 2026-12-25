@@ -4,7 +4,7 @@ import type { Transaction } from '../db/schema';
 import { GROUPS, groupOf, monthLabel, monthTx, plan, safeDaily, spentByGroup, totals, warnings, type PlanKey } from '../domain/budget';
 import { rp } from '../domain/money';
 import { normPayday, periodOf, today } from '../domain/period';
-import { Meter, MonthBar, TxRow } from '../ui/kit';
+import { HeroOrnament, Meter, MonthBar, TxRow } from '../ui/kit';
 import { shareBackup } from '../ui/backup';
 import { daysSince } from '../db/backup';
 import { setSetting } from '../db/budget';
@@ -50,6 +50,7 @@ export function Beranda({ openTx, month, setMonth, toast }: { openTx: (d: Partia
       <BackupNote count={(all || []).length} raw={st || {}} toast={toast} />
 
       <section class="hero">
+        <HeroOrnament />
         {P.alloc ? (
           <>
             <div>Sisa anggaran {month === cur ? (payday > 1 ? 'periode ini' : 'bulan ini') : monthLabel(month)}</div>

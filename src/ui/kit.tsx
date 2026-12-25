@@ -111,3 +111,13 @@ export function MonthBar({ month, setMonth, title }: { month: string; setMonth: 
     </div>
   );
 }
+
+/** Hiasan latar kartu hero (komponen Figma "Hero Ornament"). Dekorasi saja, disembunyikan dari pembaca layar. */
+export const HeroOrnament = () => (
+  <svg class="orn" viewBox="0 0 358 230" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+    <circle cx="330" cy="20" r="110" fill="#fff" fill-opacity=".08" />
+    <circle cx="340" cy="180" r="59" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2" />
+    <circle cx="231" cy="33" r="5" fill="#fff" fill-opacity=".35" />
+    <path d="M198 124l28-14 22 6 28-24 24 8 44-26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+);

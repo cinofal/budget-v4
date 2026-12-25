@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import './styles/tokens.css';
 import './styles/ui.css';
 import { db, initDb } from './db';
-import type { Category, Transaction } from './db/schema';
+import type { Category, InvestmentTx, Transaction } from './db/schema';
 import { wipeAll } from './db/backup';
 import { getPin, type PinCfg } from './db/pin';
 import type { PlanKey } from './domain/budget';
@@ -12,9 +12,11 @@ import { Anggaran } from './screens/Anggaran';
 import { Beranda } from './screens/Beranda';
 import { Lock } from './screens/Lock';
 import { Tutorial, Welcome } from './screens/Onboarding';
+import { Investasi } from './screens/Investasi';
 import { Pengaturan } from './screens/Pengaturan';
 import { Rekap, SemuaKategori } from './screens/Rekap';
 import { PosSheet } from './sheets/PosSheet';
+import { InvSheet } from './sheets/InvSheet';
 import { TxSheet } from './sheets/TxSheet';
 import { useSettings } from './ui/data';
 import { NavBar } from './ui/kit';
@@ -36,12 +38,13 @@ function App() {
   const [tab, setTab] = useState(route());
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const [tx, setTx] = useState<Partial<Transaction> | null>(null);
+  const [inv, setInv] = useState<Partial<InvestmentTx> | null>(null);
   const [pos, setPos] = useState<{ pos: Partial<Category>; plan: PlanKey } | null>(null);
   const st = useSettings();
   const [picked, setMonth] = useState<string | null>(null);
   const month = picked || periodOf(today(), st.payday); // default = periode berjalan menurut tanggal gajian
   const say = (text: string, undo?: () => unknown) => setToast({ id: ++seq, text, undo });
-  const done = (text: string, undo?: () => unknown) => { setTx(null); setPos(null); say(text, undo); };
+  const done = (text: string, undo?: () => unknown) => { setTx(null); setPos(null); setInv(null); say(text, undo); };
   const startOnboarding = () => { setLock(null); setMode('tutorial'); location.hash = ''; };
 
   useEffect(() => {
@@ -77,11 +80,12 @@ function App() {
           : tab === 'kategori' ? <SemuaKategori month={month} />
           : tab === 'anggaran' ? <Anggaran openPos={(p, plan) => setPos({ pos: p, plan })} />
           : tab === 'pengaturan' ? <Pengaturan toast={say} onWiped={startOnboarding} />
-          : tab === 'investasi' ? <><h1>Investasi</h1><section class="card" style="text-align:center"><b>Segera hadir</b><p class="mut">Catatan investasimu (beli, jual, dividen, kupon) tetap tersimpan aman dari versi lama dan akan tampil lagi di pembaruan berikutnya.</p></section></>
+          : tab === 'investasi' ? <Investasi openInv={setInv} />
           : <Beranda openTx={setTx} month={month} setMonth={setMonth} toast={say} />}
       </main>
-      {tab !== 'pengaturan' && <NavBar active={tab === 'kategori' ? 'rekap' : tab} onPlus={() => setTx({ type: 'out' })} />}
+      {tab !== 'pengaturan' && <NavBar active={tab === 'kategori' ? 'rekap' : tab} onPlus={() => (tab === 'investasi' ? setInv({}) : setTx({ type: 'out' }))} />}
       {tx && <TxSheet key={tx.id || JSON.stringify(tx)} initial={tx} onClose={() => setTx(null)} onDone={done} />}
+      {inv && <InvSheet key={inv.id || 'new'} initial={inv} onClose={() => setInv(null)} onDone={done} />}
       {pos && <PosSheet key={pos.pos.id || 'new'} pos={pos.pos} plan={pos.plan} onClose={() => setPos(null)} onDone={done} />}
       <Toast msg={toast} onClose={() => setToast(null)} />
     </>
